@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://spend-sleuth-savings-scout.vercel.app/sitemap.xml

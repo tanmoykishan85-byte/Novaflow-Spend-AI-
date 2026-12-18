@@ -1,5 +1,6 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef } from "react";
 import { motion, useInView, useMotionValue, useSpring, useTransform } from "framer-motion";
+import { CURRENCIES, type CurrencyCode } from "@/lib/currency";
 
 /** Animated number counter that counts up when scrolled into view. */
 export function AnimatedCounter({
@@ -22,13 +23,14 @@ export function AnimatedCounter({
   const display = useTransform(spring, (n) => {
     if (format) return format(n);
     if (currency) {
-      return new Intl.NumberFormat(undefined, {
+      const locale = currency in CURRENCIES ? CURRENCIES[currency as CurrencyCode].locale : "en-US";
+      return new Intl.NumberFormat(locale, {
         style: "currency",
         currency,
         maximumFractionDigits: 0,
       }).format(n);
     }
-    return Math.round(n).toLocaleString();
+    return Math.round(n).toLocaleString("en-US");
   });
 
   useEffect(() => {

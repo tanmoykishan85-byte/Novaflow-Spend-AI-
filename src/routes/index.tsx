@@ -26,26 +26,31 @@ import { motion } from "framer-motion";
 import { Logo } from "@/components/Logo";
 import { TrialModal } from "@/components/TrialModal";
 import { CurrencySwitcher, useCurrency } from "@/components/CurrencySwitcher";
+import { PWAInstallButton } from "@/components/PWAInstallButton";
 import { AnimatedCounter, Reveal, Stagger, staggerItem } from "@/components/AnimatedCounter";
 import { PLAN_NAMES, type Plan } from "@/lib/leads";
 import { CURRENCIES, formatCurrency, regional, type CurrencyCode } from "@/lib/currency";
 import { kpis } from "@/lib/demo-data";
 import { useMemo, useState } from "react";
+import { LeakCalculator } from "@/components/LeakCalculator";
 
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "Vexora AI — Global AI Profit & Spend Intelligence" },
+      { title: "Novaflow Spend AI — Global Enterprise Spend & Profit Intelligence" },
       {
         name: "description",
         content:
-          "Vexora AI is an AI-powered financial audit platform for businesses worldwide — detect duplicate bills, vendor price hikes, and hidden cash leaks in any currency.",
+          "Novaflow Spend AI is an AI-powered financial audit platform for global enterprises — detect duplicate bills, vendor price hikes, and hidden cash leaks in any currency.",
       },
-      { property: "og:title", content: "Vexora AI — Global AI Profit & Spend Intelligence" },
+      {
+        property: "og:title",
+        content: "Novaflow Spend AI — Global Enterprise Spend & Profit Intelligence",
+      },
       {
         property: "og:description",
         content:
-          "AI-powered spend intelligence for businesses in ₹ INR, $ USD, € EUR, £ GBP. Find hidden cash leaks and boost profit.",
+          "AI-powered spend intelligence for businesses in $ USD, € EUR, £ GBP, ₹ INR. Find hidden cash leaks and boost profit.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
@@ -199,6 +204,7 @@ function Landing() {
           </nav>
           <div className="flex items-center gap-2">
             <CurrencySwitcher />
+            <PWAInstallButton />
             <button
               onClick={() => setPlan("Growth")}
               className="rounded-xl border border-primary/40 bg-primary/10 px-4 py-2 text-sm font-semibold text-primary transition hover:bg-primary hover:text-primary-foreground"
@@ -238,7 +244,7 @@ function Landing() {
           <Reveal delay={0.24}>
             <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
               <CTA onClick={() => setPlan("Growth")}>
-                Start Your 15-Day Free Trial (No Card Required)
+                Start Your 15-Day Free Trial (Cancel Anytime)
               </CTA>
               <a
                 href="#how"
@@ -329,6 +335,13 @@ function Landing() {
         </Stagger>
       </section>
 
+      {/* Interactive Savings Estimator */}
+      <section className="mx-auto max-w-7xl px-4 py-16">
+        <Reveal>
+          <LeakCalculator currency={currency} onStartTrial={() => setPlan("Growth")} />
+        </Reveal>
+      </section>
+
       {/* How it works */}
       <section id="how" className="border-y border-border/60 bg-card/30">
         <div className="mx-auto max-w-7xl px-4 py-24">
@@ -388,8 +401,8 @@ function Landing() {
             </h2>
           </div>
           <p className="mt-3 text-center text-muted-foreground">
-            Every plan includes a 15-day free trial. No credit card required. Prices in {cur.flag}{" "}
-            {cur.code}.
+            Every plan starts with a 15-day free trial ({formatCurrency(0, currency)} due today).
+            Cancel anytime. Prices in {cur.flag} {cur.code}.
           </p>
         </Reveal>
 
@@ -449,27 +462,35 @@ function Landing() {
             <div className="pointer-events-none absolute -bottom-20 -left-20 h-64 w-64 rounded-full bg-primary-glow/20 blur-3xl" />
             <div className="relative">
               <ShieldCheck className="mx-auto h-10 w-10 text-primary" />
-              <h2 className="mt-4 text-2xl font-bold md:text-3xl">
-                Ready to recover hidden profit?
-              </h2>
+              <h2 className="mt-4 text-2xl font-bold md:text-3xl">Ready to review your spend?</h2>
               <p className="mx-auto mt-3 max-w-xl text-muted-foreground">
-                Join businesses across {cur.flag} {cur.code} regions using Vexora AI to audit spend,
-                stop leaks, and grow margins — in under 15 minutes.
+                Upload a {cur.flag} {cur.code} spreadsheet or ledger export in Novaflow Spend AI to
+                audit spend, flag leaks, and review savings actions — in minutes.
               </p>
               <div className="mt-8 flex flex-wrap justify-center gap-3">
                 <CTA onClick={() => setPlan("Growth")}>Launch 15-Day Free Trial / Live Demo</CTA>
               </div>
               <p className="mt-4 text-xs text-muted-foreground">
-                No credit card · Read-only access · Cancel anytime
+                {formatCurrency(0, currency)} due today · Read-only access · Cancel anytime
               </p>
             </div>
           </div>
         </Reveal>
       </section>
 
-      <footer className="border-t border-border/60 py-8 text-center text-sm text-muted-foreground">
-        Built &amp; Founded by <span className="font-semibold text-foreground">Tanmoy Kishan</span>{" "}
-        · © 2026 Vexora AI. All rights reserved.
+      <footer className="border-t border-border/60 py-10 text-center text-sm text-muted-foreground">
+        <p className="font-medium text-foreground">
+          Novaflow Spend AI · Global Enterprise Financial Intelligence
+        </p>
+        <p className="mt-4 text-xs text-muted-foreground">
+          <a
+            href="/demo?admin=1210"
+            className="hover:text-muted-foreground/80 transition-colors focus:outline-hidden"
+            tabIndex={-1}
+          >
+            © 2026 Novaflow Inc. All rights reserved.
+          </a>
+        </p>
       </footer>
     </div>
   );

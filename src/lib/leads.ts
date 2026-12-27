@@ -56,6 +56,13 @@ export function loadLeads(): Lead[] {
 
 export function saveLead(l: Lead) {
   localStorage.setItem(KEY, JSON.stringify([l, ...loadLeads()]));
+  if (typeof window !== "undefined") {
+    fetch("/api/analytics", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ type: "lead", lead: l }),
+    }).catch(() => {});
+  }
 }
 
 export function waLink(phone: string, message?: string) {

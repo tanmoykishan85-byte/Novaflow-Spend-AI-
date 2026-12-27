@@ -8,7 +8,7 @@ const KEY = "leakguard_trial";
 // Fill these in with your real billing details to enable the UPI QR, Razorpay link and WhatsApp support number.
 export const BILLING = {
   upiId: "",
-  payeeName: "Vexora AI",
+  payeeName: "Novaflow Spend AI",
   razorpayLink: "",
   whatsapp: "",
 };

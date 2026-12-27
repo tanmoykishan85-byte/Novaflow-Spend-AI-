@@ -1,4 +1,4 @@
-// Global currency & regional context system for Vexora AI.
+// Global currency & regional context system for Novaflow Spend AI.
 // Amounts in demo/analyze data are stored as INR base numbers; formatMoney()
 // converts and formats them for the active currency. Plan prices are explicit
 // per currency (regional SaaS pricing, not FX-converted).
@@ -64,37 +64,13 @@ export const CURRENCIES: Record<CurrencyCode, Currency> = {
 
 export const CURRENCY_ORDER: CurrencyCode[] = ["INR", "USD", "EUR", "GBP"];
 
-const STORAGE_KEY = "vexora_currency";
+const STORAGE_KEY = "novaflow_currency";
 
-/** Auto-detect currency from browser timezone/language, with persisted override. */
+/** Auto-detect currency, defaulting to USD globally. */
 export function detectCurrency(): CurrencyCode {
   if (typeof localStorage !== "undefined") {
     const saved = localStorage.getItem(STORAGE_KEY);
     if (saved && saved in CURRENCIES) return saved as CurrencyCode;
-  }
-  try {
-    const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || "";
-    const lang = (typeof navigator !== "undefined" ? navigator.language : "en-US") || "en-US";
-    const tzLower = tz.toLowerCase();
-    const langLower = lang.toLowerCase();
-    if (
-      tzLower.includes("calcutta") ||
-      tzLower.includes("kolkata") ||
-      langLower.includes("en-in") ||
-      langLower.endsWith("-in")
-    ) {
-      return "INR";
-    }
-    if (langLower.includes("en-gb") || tzLower.includes("london")) return "GBP";
-    if (
-      /^(de|fr|es|it|nl|pt|el|fi|sv|pl|cs|sk|hu|ro|bg|hr|sl|lt|lv|et)-/.test(langLower) ||
-      tzLower.includes("paris") ||
-      tzLower.includes("berlin")
-    ) {
-      return "EUR";
-    }
-  } catch {
-    /* ignore */
   }
   return "USD";
 }

@@ -22,30 +22,32 @@ import {
   LayoutDashboard,
   ShieldCheck,
   Lock,
+  ExternalLink,
 } from "lucide-react";
 import { Logo } from "@/components/Logo";
 import { AdminLeads } from "@/components/AdminLeads";
 import { TrialBanner } from "@/components/TrialBanner";
 import { PaymentModal } from "@/components/PaymentModal";
 import { CurrencySwitcher, useCurrency } from "@/components/CurrencySwitcher";
+import { PWAInstallButton } from "@/components/PWAInstallButton";
 import { getTrialStatus, type TrialStatus } from "@/lib/billing";
 import { getSampleAnalysis, money, type Alert } from "@/lib/demo-data";
-import { analyze, answerFor, type Analysis, type Row } from "@/lib/analyze";
+import { analyze, type Analysis, type Row } from "@/lib/analyze";
 import { regional } from "@/lib/currency";
 
 export const Route = createFileRoute("/demo")({
   head: () => ({
     meta: [
-      { title: "Live Demo Dashboard — Vexora AI" },
+      { title: "Live Enterprise Demo — Novaflow Spend AI" },
       {
         name: "description",
         content:
-          "Try Vexora AI with sample business data: spend breakdown, leak alerts, savings tips and an AI finance assistant — in your currency.",
+          "Try Novaflow Spend AI with global sample business data: spend breakdown, leak alerts, savings recommendations and AI assistant — in any currency.",
       },
-      { property: "og:title", content: "Vexora AI Live Demo" },
+      { property: "og:title", content: "Novaflow Spend AI Live Enterprise Demo" },
       {
         property: "og:description",
-        content: "See how AI finds hidden cash leaks in a real-looking Indian business.",
+        content: "See how AI finds hidden cash leaks and optimizes global enterprise spend.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
@@ -61,12 +63,24 @@ const alertIcon: Record<Alert["type"], typeof TrendingUp> = {
   waste: Droplets,
 };
 
-type Msg = { role: "user" | "ai"; text: string };
+type Msg = {
+  role: "user" | "ai";
+  text: string;
+  sources?: Array<{ url: string; title?: string }>;
+  isError?: boolean;
+};
 
 function Demo() {
   const { currency } = useCurrency();
   const reg = regional(currency);
   const [tab, setTab] = useState<"dashboard" | "admin">("dashboard");
+
+  useEffect(() => {
+    const p = new URLSearchParams(window.location.search);
+    if (p.get("tab") === "admin" || p.get("admin") === "1210" || p.get("admin") === "true") {
+      setTab("admin");
+    }
+  }, []);
   const [loaded, setLoaded] = useState(false);
   const [busy, setBusy] = useState(false);
   const [fileName, setFileName] = useState<string | null>(null);
@@ -159,22 +173,68 @@ function Demo() {
     }
   };
 
-  const ask = (text: string) => {
+  const ask = async (text: string) => {
     const t = text.trim();
     if (!t || thinking) return;
+    const prevMsgs = msgs;
     setMsgs((m) => [...m, { role: "user", text: t }]);
     setQ("");
     setThinking(true);
-    setTimeout(() => {
-      setMsgs((m) => [...m, { role: "ai", text: answerFor(t, data, currency) }]);
+    try {
+      const contextData = {
+        source: data.source,
+        rowCount: data.rowCount,
+        totalSpend: data.spend,
+        wastefulSpend: data.wasteful,
+        directLosses: data.losses,
+        cashRunwayMonths: data.runway,
+        topCategories: data.categories.slice(0, 10),
+        alerts: data.alerts.slice(0, 12),
+        savingsTips: data.tips.slice(0, 8),
+      };
+      const res = await fetch("/api/analyze", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          question: t,
+          currency,
+          contextData,
+          history: prevMsgs
+            .filter((m) => !m.isError)
+            .slice(-10)
+            .map((m) => ({ role: m.role, text: m.text })),
+        }),
+      });
+      const json = (await res.json().catch(() => ({}))) as {
+        reply?: string;
+        sources?: Array<{ url: string; title?: string }>;
+        error?: string;
+      };
+      if (!res.ok || !json.reply) {
+        throw new Error(json.error || "AI assistant could not reply right now. Please try again.");
+      }
+      setMsgs((m) => [...m, { role: "ai", text: json.reply ?? "", sources: json.sources }]);
+    } catch (err) {
+      setMsgs((m) => [
+        ...m,
+        {
+          role: "ai",
+          text:
+            err instanceof Error
+              ? err.message
+              : "AI assistant could not reply right now. Please try again.",
+          isError: true,
+        },
+      ]);
+    } finally {
       setThinking(false);
-    }, 700);
+    }
   };
 
   const downloadPdf = async () => {
     const { jsPDF } = await import("jspdf");
     const doc = new jsPDF();
-    const title = whiteLabel ? brand : "Vexora AI";
+    const title = whiteLabel ? brand : "Novaflow Spend AI";
     const moneyFmt = (n: number) => money(n, currency);
     let y = 20;
     doc.setFontSize(18);
@@ -221,12 +281,12 @@ function Demo() {
   return (
     <div className="min-h-screen bg-background">
       <header className="sticky top-0 z-20 border-b border-border bg-background/80 backdrop-blur">
-        <div className="mx-auto flex max-w-7xl items-center justify-between gap-2 px-4 py-3">
-          <div className="flex min-w-0 items-center gap-3">
+        <div className="mx-auto flex max-w-7xl items-center justify-between gap-2 px-3 py-3 sm:px-4">
+          <div className="flex min-w-0 items-center gap-2 sm:gap-3">
             <Link
               to="/"
               aria-label="Back to home"
-              className="text-muted-foreground hover:text-foreground"
+              className="shrink-0 text-muted-foreground hover:text-foreground"
             >
               <ArrowLeft className="h-5 w-5" />
             </Link>
@@ -254,6 +314,7 @@ function Demo() {
           </div>
           <div className="flex shrink-0 items-center gap-2">
             <CurrencySwitcher />
+            <PWAInstallButton />
             <button
               onClick={downloadPdf}
               className="inline-flex items-center gap-2 rounded-xl bg-primary px-3 py-2 text-sm font-semibold text-primary-foreground transition hover:bg-primary-glow"
@@ -271,22 +332,24 @@ function Demo() {
           </div>
         </div>
         <nav aria-label="Dashboard sections" className="mx-auto flex max-w-7xl gap-1 px-4">
-          {(
-            [
-              ["dashboard", "Dashboard", LayoutDashboard],
-              ["admin", "Admin Leads", ShieldCheck],
-            ] as const
-          ).map(([id, label, Icon]) => (
+          <button
+            onClick={() => setTab("dashboard")}
+            aria-current={tab === "dashboard" ? "page" : undefined}
+            className={`inline-flex items-center gap-2 border-b-2 px-3 py-2 text-sm font-medium transition ${tab === "dashboard" ? "border-primary text-foreground" : "border-transparent text-muted-foreground hover:text-foreground"}`}
+          >
+            <LayoutDashboard className="h-4 w-4" />
+            Dashboard
+          </button>
+          {tab === "admin" && (
             <button
-              key={id}
-              onClick={() => setTab(id)}
-              aria-current={tab === id ? "page" : undefined}
-              className={`inline-flex items-center gap-2 border-b-2 px-3 py-2 text-sm font-medium transition ${tab === id ? "border-primary text-foreground" : "border-transparent text-muted-foreground hover:text-foreground"}`}
+              onClick={() => setTab("admin")}
+              aria-current="page"
+              className="inline-flex items-center gap-2 border-b-2 border-primary px-3 py-2 text-sm font-medium text-foreground transition"
             >
-              <Icon className="h-4 w-4" />
-              {label}
+              <ShieldCheck className="h-4 w-4 text-primary" />
+              Admin Hub
             </button>
-          ))}
+          )}
         </nav>
       </header>
 
@@ -513,35 +576,64 @@ function Demo() {
           </div>
 
           <aside className="flex h-[600px] flex-col rounded-xl border border-border bg-card lg:sticky lg:top-20 lg:h-[calc(100vh-6rem)]">
-            <div className="flex items-center gap-2 border-b border-border p-4">
-              <Bot className="h-5 w-5 text-primary" />
-              <h2 className="font-semibold">Ask AI Finance Assistant</h2>
+            <div className="flex items-center justify-between gap-2 border-b border-border p-4">
+              <div className="flex items-center gap-2">
+                <Bot className="h-5 w-5 text-primary" />
+                <div>
+                  <h2 className="font-semibold leading-tight">Ask AI Assistant</h2>
+                  <p className="text-[11px] text-muted-foreground">Gemini · Live Web Search</p>
+                </div>
+              </div>
             </div>
             <div className="flex-1 space-y-3 overflow-y-auto p-4">
               {msgs.map((m, i) => (
                 <div
                   key={i}
-                  className={`max-w-[85%] rounded-xl px-3 py-2 text-sm ${m.role === "user" ? "ml-auto bg-primary text-primary-foreground" : "bg-secondary"}`}
+                  className={`max-w-[88%] rounded-xl px-3 py-2 text-sm leading-relaxed ${
+                    m.role === "user"
+                      ? "ml-auto whitespace-pre-wrap bg-primary text-primary-foreground"
+                      : m.isError
+                        ? "border border-destructive/40 bg-destructive/10 text-destructive"
+                        : "bg-secondary"
+                  }`}
                 >
-                  {m.text}
+                  <div className="whitespace-pre-wrap">{m.text}</div>
+                  {m.role === "ai" && m.sources && m.sources.length > 0 && (
+                    <div className="mt-2 flex flex-wrap gap-1 border-t border-border/60 pt-1.5">
+                      {m.sources.map((s) => (
+                        <a
+                          key={s.url}
+                          href={s.url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex max-w-[200px] items-center gap-1 rounded border border-border bg-background px-1.5 py-0.5 text-[10px] text-primary hover:bg-primary/10"
+                        >
+                          <ExternalLink className="h-2.5 w-2.5 shrink-0" />
+                          <span className="truncate">{s.title || s.url}</span>
+                        </a>
+                      ))}
+                    </div>
+                  )}
                 </div>
               ))}
               {thinking && (
-                <div className="w-fit rounded-xl bg-secondary px-3 py-2 text-sm text-muted-foreground">
-                  Thinking…
+                <div className="inline-flex w-fit items-center gap-2 rounded-xl bg-secondary px-3 py-2 text-sm text-muted-foreground">
+                  <Loader2 className="h-3.5 w-3.5 animate-spin text-primary" />
+                  Searching &amp; thinking…
                 </div>
               )}
             </div>
             <div className="flex flex-wrap gap-2 px-4 pb-2">
               {[
                 "Where did we lose the most money?",
-                "Which vendors raised prices?",
                 "How can we save more?",
+                `Latest ${reg.tax} rules & tips`,
               ].map((s) => (
                 <button
                   key={s}
-                  onClick={() => ask(s)}
-                  className="rounded-full border border-border px-3 py-1 text-xs hover:border-primary"
+                  onClick={() => void ask(s)}
+                  disabled={thinking}
+                  className="rounded-full border border-border px-3 py-1 text-xs hover:border-primary disabled:opacity-50"
                 >
                   {s}
                 </button>
@@ -551,13 +643,13 @@ function Demo() {
               className="flex gap-2 border-t border-border p-3"
               onSubmit={(e) => {
                 e.preventDefault();
-                ask(q);
+                void ask(q);
               }}
             >
               <input
                 value={q}
                 onChange={(e) => setQ(e.target.value)}
-                placeholder={`Ask about spend, vendors, ${reg.tax}…`}
+                placeholder={`Ask anything — ledger, ${reg.tax}, math, news…`}
                 aria-label="Ask a question"
                 className="min-w-0 flex-1 rounded-lg border border-input bg-background px-3 py-2 text-sm outline-hidden focus:border-primary"
               />

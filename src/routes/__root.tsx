@@ -13,6 +13,7 @@ import { useEffect, type ReactNode } from "react";
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 import { CurrencyProvider } from "../components/CurrencySwitcher";
+import { VisitorTracker } from "../components/VisitorTracker";
 
 function NotFoundComponent() {
   return (
@@ -82,24 +83,24 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "Vexora AI — AI Profit & Spend Intelligence by Tanmoy Kishan" },
+      { title: "Novaflow Spend AI — Global Enterprise Spend & Profit Intelligence" },
       {
         name: "description",
         content:
-          "Vexora AI by Tanmoy Kishan is an AI-powered financial audit tool for businesses to detect duplicate bills, vendor price hikes, and hidden cash leaks.",
+          "Novaflow Spend AI is a next-generation enterprise financial audit platform for global businesses to detect duplicate bills, vendor price hikes, and hidden cash leaks.",
       },
-      { name: "author", content: "Tanmoy Kishan" },
-      { name: "google-site-verification", content: "fqZ3Yw-jMU6GbG7YDX4HK6e9ezDY-3WOMZLq14SVsaU" },
+      { name: "author", content: "Novaflow Inc." },
+      { name: "robots", content: "index, follow" },
       {
         property: "og:title",
-        content: "Vexora AI — AI Profit & Spend Intelligence by Tanmoy Kishan",
+        content: "Novaflow Spend AI — Global Enterprise Spend & Profit Intelligence",
       },
       {
         property: "og:description",
         content:
-          "Vexora AI by Tanmoy Kishan is an AI-powered financial audit tool for businesses to detect duplicate bills, vendor price hikes, and hidden cash leaks.",
+          "AI-powered financial audit platform for global enterprises to detect duplicate bills, vendor price hikes, and hidden cash leaks.",
       },
-      { property: "og:site_name", content: "Vexora AI" },
+      { property: "og:site_name", content: "Novaflow Spend AI" },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
     ],
@@ -142,6 +143,7 @@ function RootComponent() {
   return (
     <QueryClientProvider client={queryClient}>
       <CurrencyProvider>
+        <VisitorTracker />
         {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
         <Outlet />
       </CurrencyProvider>

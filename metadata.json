@@ -1,6 +1,6 @@
 {
-  "name": "Vexora AI",
-  "description": "AI-powered profit and spend intelligence platform to detect duplicate bills, vendor price hikes, and hidden cash leaks.",
+  "name": "Novaflow Spend AI",
+  "description": "Global AI-powered profit and spend intelligence platform to detect duplicate bills, vendor price hikes, and hidden cash leaks.",
   "requestFramePermissions": [],
   "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
 }

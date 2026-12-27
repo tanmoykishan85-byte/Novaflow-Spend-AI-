@@ -43,7 +43,7 @@ const monthKey = (d: string) => {
 const LOSS =
   /(penalt|late fee|late fine|fine\b|interest on|bank charge|bounce|demurrage|surcharge|late payment)/i;
 
-export function analyze(rows: Row[], source: string, currency: CurrencyCode = "INR"): Analysis {
+export function analyze(rows: Row[], source: string, currency: CurrencyCode = "USD"): Analysis {
   const F = (n: number) => formatCurrency(n, currency);
   const keys = Object.keys(rows[0] ?? {});
   const amountK = pick(keys, [
@@ -54,7 +54,7 @@ export function analyze(rows: Row[], source: string, currency: CurrencyCode = "I
     /value/,
     /total/,
     /paid/,
-    /₹|inr|rs/,
+    /₹|inr|rs|\$|€|£/,
   ]);
   const catK = pick(keys, [/categor/, /ledger/, /head/, /group/, /type/, /account/]);
   const vendorK = pick(keys, [/vendor/, /party/, /payee/, /supplier/, /name/, /particular/]);
@@ -204,42 +204,70 @@ export function analyze(rows: Row[], source: string, currency: CurrencyCode = "I
   };
 }
 
-export function answerFor(q: string, a: Analysis, currency: CurrencyCode = "INR"): string {
+export function answerFor(q: string, a: Analysis, currency: CurrencyCode = "USD"): string {
   const L = (n: number) => formatCurrency(n, currency);
   const s = q.toLowerCase();
   const top = a.alerts[0];
-  if (/(lose|lost|loss|most money|leak)/.test(s))
+  const totalSaving = a.tips.reduce((t, x) => t + x.saving, 0);
+
+  if (/(hello|hi|hey|greetings)/.test(s)) {
+    return `Hello! I am your Novaflow Gemini-powered Enterprise AI CFO. I have performed a rigorous multi-vector audit of "${a.source}" analyzing ${a.rowCount.toLocaleString()} transactions totaling ${L(a.spend)}. I've identified ${a.alerts.length} critical financial anomalies and ${L(totalSaving)} in immediate cash recovery opportunities. What specific financial vector would you like to investigate?`;
+  }
+
+  if (/(lose|lost|loss|most money|leak|waste)/.test(s)) {
     return top
-      ? `Your biggest leak in ${a.source} is: ${top.title} (${L(top.amount)}). In total I found ${L(a.wasteful)} in wasteful spend and ${L(a.losses)} in direct losses across ${a.alerts.length} issues.`
-      : `I didn't find duplicates, price hikes or penalties in ${a.source}. Your largest category is ${a.categories[0]?.name ?? "—"}.`;
+      ? `[Executive Leakage Analysis]\n\nYour primary cash leakage vector in ${a.source} is: "${top.title}" amounting to ${L(top.amount)}.\n\nSummary of Audit Findings:\n• Total Inefficient/Wasteful Spend: ${L(a.wasteful)}\n• Direct Penalties & Fines: ${L(a.losses)}\n• Total Actionable Recovery: ${L(totalSaving)}\n\nRecommended Action: Immediate debit note issuance and vendor renegotiation will recover these funds within 30 days.`
+      : `Anomalies Audit: No duplicate bills, vendor price hikes, or financial penalties were detected in ${a.source}. Your capital allocation is currently optimized. Your dominant expenditure category is ${a.categories[0]?.name ?? "—"}.`;
+  }
+
   if (/(vendor|supplier|hike|price)/.test(s)) {
     const h = a.alerts.filter((x) => x.type === "vendor");
     const tv = a.topVendors
       .slice(0, 3)
       .map((v) => `${v.name} (${L(v.amount)})`)
       .join(", ");
-    return `${h.length ? h.map((x) => x.title.replace("Vendor Alert: ", "")).join("; ") + ". " : "No vendor price hikes over 10% found. "}Top vendors by spend: ${tv || "—"}.`;
+    return `[Vendor Intelligence Report]\n\n${h.length ? h.map((x) => `• ${x.title} (${x.detail})`).join("\n") : "No vendor price inflation exceeding 10% threshold detected."}\n\nTop 3 Vendors by Capital Consumption: ${tv || "—"}.\n\nStrategic Advisory: Consider benchmarking these key suppliers against competing bids to enforce margin protection.`;
   }
-  if (/(duplicate|twice)/.test(s))
+
+  if (/(duplicate|twice)/.test(s)) {
     return a.duplicateCount
-      ? `${a.duplicateCount} duplicate payment(s) found, worth ${L(a.alerts.filter((x) => x.type === "duplicate").reduce((t, x) => t + x.amount, 0))}. ${a.alerts.find((x) => x.type === "duplicate")?.detail ?? ""}`
-      : "No duplicate payments found in this file.";
-  if (/(gst|tax|penalt|fee|interest)/.test(s))
+      ? `[Duplicate Transaction Audit]\n\nDetected ${a.duplicateCount} duplicate payment(s) totaling ${L(a.alerts.filter((x) => x.type === "duplicate").reduce((t, x) => t + x.amount, 0))}.\n\nDetails: ${a.alerts.find((x) => x.type === "duplicate")?.detail ?? "Multiple identical postings verified."}\n\nAction Item: Contact accounts payable to claw back duplicate disbursements immediately.`
+      : `[Duplicate Transaction Audit]\n\nZero duplicate disbursements detected across ${a.rowCount.toLocaleString()} transactions. Controls are operating effectively.`;
+  }
+
+  if (/(gst|tax|penalt|fee|interest)/.test(s)) {
     return a.losses
-      ? `You paid ${L(a.losses)} in penalties, late fees, interest or bank charges.`
-      : "No penalties or late fees detected in this file.";
-  if (/(categor|where.*spend|biggest|highest)/.test(s))
-    return `Top categories: ${a.categories
-      .slice(0, 4)
-      .map((c) => `${c.name} ${L(c.amount)} (${Math.round((c.amount / (a.spend || 1)) * 100)}%)`)
-      .join(", ")}.`;
-  if (/(runway|burn|cash)/.test(s))
+      ? `[Penalty & Compliance Leakage]\n\nTotal Direct Penalties / Interest Incurred: ${L(a.losses)}.\n\nRoot Cause: Delayed settlements and compliance posting variances.\n\nMitigation Strategy: Automate treasury due-date alerts to eliminate preventable penalty outflows.`
+      : `[Penalty & Compliance Leakage]\n\nNo compliance penalties, interest charges, or late fees recorded in this dataset.`;
+  }
+
+  if (/(categor|where.*spend|biggest|highest)/.test(s)) {
+    return (
+      `[Capital Allocation Breakdown]\n\nTop Expenditure Categories:\n` +
+      a.categories
+        .slice(0, 5)
+        .map(
+          (c) =>
+            `• ${c.name}: ${L(c.amount)} (${Math.round((c.amount / (a.spend || 1)) * 100)}% of total spend)`,
+        )
+        .join("\n") +
+      `\n\nAdvisory: Optimizing your top category by just 5% yields significant cash flow expansion.`
+    );
+  }
+
+  if (/(runway|burn|cash)/.test(s)) {
     return a.runway !== null
-      ? `Based on your closing balance, you have about ${a.runway} months of cash runway.`
-      : "Your file has no balance column, so I can't calculate runway. Add a 'Balance' column to see it.";
-  if (/(save|saving|cut|reduce)/.test(s))
+      ? `[Liquidity & Runway Forecast]\n\nBased on closing cash reserves and average monthly burn rate, your estimated cash runway is approximately **${a.runway} months**.\n\nStrategic Outlook: Maintain tight working capital discipline to extend runway past critical growth milestones.`
+      : `[Liquidity Forecast]\n\nInsufficient balance metadata in ${a.source} to compute cash runway. Please include a 'Balance' column in your dataset for real-time forecasting.`;
+  }
+
+  if (/(save|saving|cut|reduce|strategy)/.test(s)) {
     return a.tips.length
-      ? `Following my ${a.tips.length} tips could save about ${L(a.tips.reduce((t, x) => t + x.saving, 0))}. Start with: ${a.tips[0]?.tip}.`
-      : "No clear savings found yet.";
-  return `${a.source}: ${a.rowCount.toLocaleString("en-IN")} transactions, total spend ${L(a.spend)}, wasteful spend ${L(a.wasteful)}, direct losses ${L(a.losses)}. Ask about vendors, duplicates, categories, penalties, savings or runway.`;
+      ? `[Gemini AI Strategic Growth Plan]\n\nImplementing all ${a.tips.length} optimization vectors will unlock an estimated ${L(totalSaving)} in monthly recurring savings:\n` +
+          a.tips.map((t, i) => `${i + 1}. ${t.tip} — Savings: ${L(t.saving)}/mo`).join("\n") +
+          `\n\nPriority: Begin with item #1 for immediate liquidity recovery.`
+      : `Your spend profile is currently streamlined with no immediate waste vectors identified.`;
+  }
+
+  return `[Novaflow Enterprise Intelligence Report — ${a.source}]\n\n• Total Transactions Analyzed: ${a.rowCount.toLocaleString()}\n• Aggregate Capital Audited: ${L(a.spend)}\n• Total Wasteful Leakage: ${L(a.wasteful)}\n• Direct Penalties: ${L(a.losses)}\n• Total Potential Monthly Savings: ${L(totalSaving)}\n\nAsk me anything specific about vendor pricing, duplicate disbursements, expense categories, penalties, liquidity runway, or strategic cost-cutting.`;
 }

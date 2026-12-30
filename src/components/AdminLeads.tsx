@@ -97,33 +97,32 @@ export function AdminLeads() {
           <div>
             <h2 className="text-lg font-semibold">Private Owner Portal</h2>
             <p className="mt-1 text-sm text-muted-foreground">
-              Enter your 4-digit security PIN to access visitor traffic, submitted leads &amp; API
+              Enter your owner password to access visitor traffic, submitted leads &amp; API
               security vault.
             </p>
           </div>
           <input
             type="password"
-            inputMode="numeric"
-            autoComplete="off"
-            maxLength={4}
+            autoComplete="current-password"
+            maxLength={128}
             value={pin}
             onChange={(e) => {
-              setPin(e.target.value.replace(/\D/g, ""));
+              setPin(e.target.value);
               setError(false);
             }}
-            aria-label="Admin PIN"
+            aria-label="Owner password"
             aria-invalid={error}
             autoFocus
-            className="w-40 rounded-lg border border-input bg-background px-3 py-2.5 text-center text-lg tracking-[0.5em] outline-hidden focus:border-primary"
+            className="w-full rounded-lg border border-input bg-background px-3 py-2.5 text-center text-lg tracking-widest outline-hidden focus:border-primary"
           />
           {error && (
             <p role="alert" className="text-sm text-destructive">
-              Incorrect PIN. Try again.
+              Incorrect password. Try again.
             </p>
           )}
           <button
             type="submit"
-            disabled={pin.length !== 4}
+            disabled={pin.length === 0}
             className="w-full rounded-lg bg-primary py-2.5 font-semibold text-primary-foreground hover:bg-primary-glow disabled:opacity-50"
           >
             Unlock Dashboard

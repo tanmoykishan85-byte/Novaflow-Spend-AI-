@@ -18,12 +18,10 @@ import {
   Sparkles,
   Users,
 } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { VisionOps } from "@/components/VisionOps";
 import { fetchAnalytics, getSavedGA4Id, saveGA4Id, type VisitorStats } from "@/lib/analytics";
 import { loadLeads, waLink, type Lead } from "@/lib/leads";
-
-const ADMIN_PIN = "1210";
 
 export function AdminLeads() {
   const [unlocked, setUnlocked] = useState(false);
@@ -38,11 +36,15 @@ export function AdminLeads() {
   const [ga4Saved, setGa4Saved] = useState(false);
   const [showKeyPreview, setShowKeyPreview] = useState(false);
 
-  const loadAllData = async () => {
+  const loadAllData = async (ownerPin: string = pin): Promise<boolean> => {
     setLoadingStats(true);
     const local = loadLeads();
     setGa4Input(getSavedGA4Id());
-    const data = await fetchAnalytics();
+    const data = await fetchAnalytics(ownerPin);
+    if (data === "unauthorized") {
+      setLoadingStats(false);
+      return false;
+    }
     if (data) {
       setStats(data);
       if (Array.isArray(data.leads)) {
@@ -60,25 +62,20 @@ export function AdminLeads() {
       setLeads(local);
     }
     setLoadingStats(false);
+    return true;
   };
 
-  const unlock = (e: React.FormEvent) => {
+  const unlock = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (pin === ADMIN_PIN) {
+    const ok = await loadAllData(pin);
+    if (ok) {
       setUnlocked(true);
       setError(false);
-      loadAllData();
     } else {
       setError(true);
       setPin("");
     }
   };
-
-  useEffect(() => {
-    if (unlocked) {
-      loadAllData();
-    }
-  }, [unlocked]);
 
   const handleSaveGA4 = (e: React.FormEvent) => {
     e.preventDefault();
@@ -100,33 +97,32 @@ export function AdminLeads() {
           <div>
             <h2 className="text-lg font-semibold">Private Owner Portal</h2>
             <p className="mt-1 text-sm text-muted-foreground">
-              Enter your 4-digit security PIN to access visitor traffic, submitted leads &amp; API
+              Enter your owner password to access visitor traffic, submitted leads &amp; API
               security vault.
             </p>
           </div>
           <input
             type="password"
-            inputMode="numeric"
-            autoComplete="off"
-            maxLength={4}
+            autoComplete="current-password"
+            maxLength={128}
             value={pin}
             onChange={(e) => {
-              setPin(e.target.value.replace(/\D/g, ""));
+              setPin(e.target.value);
               setError(false);
             }}
-            aria-label="Admin PIN"
+            aria-label="Owner password"
             aria-invalid={error}
             autoFocus
-            className="w-40 rounded-lg border border-input bg-background px-3 py-2.5 text-center text-lg tracking-[0.5em] outline-hidden focus:border-primary"
+            className="w-full rounded-lg border border-input bg-background px-3 py-2.5 text-center text-lg tracking-widest outline-hidden focus:border-primary"
           />
           {error && (
             <p role="alert" className="text-sm text-destructive">
-              Incorrect PIN. Try again.
+              Incorrect password. Try again.
             </p>
           )}
           <button
             type="submit"
-            disabled={pin.length !== 4}
+            disabled={pin.length === 0}
             className="w-full rounded-lg bg-primary py-2.5 font-semibold text-primary-foreground hover:bg-primary-glow disabled:opacity-50"
           >
             Unlock Dashboard
@@ -206,7 +202,7 @@ export function AdminLeads() {
           </div>
 
           <button
-            onClick={loadAllData}
+            onClick={() => loadAllData()}
             disabled={loadingStats}
             title="Refresh Live Data"
             className="flex items-center gap-2 rounded-lg border border-border bg-card px-3 py-2 text-sm font-medium text-foreground hover:bg-accent disabled:opacity-50"

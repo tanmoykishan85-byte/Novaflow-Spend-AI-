@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import * as crypto from "node:crypto";
 import * as fs from "node:fs";
 import * as path from "node:path";
 
@@ -63,6 +64,15 @@ try {
   // Silent fallback
 }
 
+function isOwnerRequest(request: Request): boolean {
+  const expected = process.env["OWNER_PIN"];
+  const provided = request.headers.get("x-owner-pin") ?? "";
+  if (!expected || !provided) return false;
+  const a = Buffer.from(provided);
+  const b = Buffer.from(expected);
+  return a.length === b.length && crypto.timingSafeEqual(a, b);
+}
+
 function persistData() {
   try {
     fs.writeFileSync(DATA_FILE, JSON.stringify(memoryData, null, 2), "utf-8");
@@ -74,7 +84,13 @@ function persistData() {
 export const Route = createFileRoute("/api/analytics")({
   server: {
     handlers: {
-      GET: async () => {
+      GET: async ({ request }) => {
+        if (!isOwnerRequest(request)) {
+          return new Response(JSON.stringify({ error: "Unauthorized" }), {
+            status: 401,
+            headers: JSON_HEADERS,
+          });
+        }
         try {
           const todayStr = new Date().toISOString().slice(0, 10);
           const todayVisits = memoryData.dailyVisits[todayStr] ?? 0;

@@ -483,13 +483,7 @@ function Landing() {
           Novaflow Spend AI · Global Enterprise Financial Intelligence
         </p>
         <p className="mt-4 text-xs text-muted-foreground">
-          <a
-            href="/demo?admin=1210"
-            className="hover:text-muted-foreground/80 transition-colors focus:outline-hidden"
-            tabIndex={-1}
-          >
-            © 2026 Novaflow Inc. All rights reserved.
-          </a>
+          © 2026 Novaflow Inc. All rights reserved.
         </p>
       </footer>
     </div>

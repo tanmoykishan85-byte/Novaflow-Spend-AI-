@@ -137,10 +137,13 @@ export async function trackVisit(pagePath: string): Promise<void> {
   }
 }
 
-export async function fetchAnalytics(): Promise<VisitorStats | null> {
+export async function fetchAnalytics(
+  pin: string,
+): Promise<VisitorStats | "unauthorized" | null> {
   try {
-    const res = await fetch("/api/analytics");
-    if (!res.ok) return null;
+  const res = await fetch("/api/analytics", { headers: { "x-owner-pin": pin } });
+  if (res.status === 401) return "unauthorized";
+  if (!res.ok) return null;
     return (await res.json()) as VisitorStats;
   } catch {
     return null;

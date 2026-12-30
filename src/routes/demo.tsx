@@ -77,7 +77,7 @@ function Demo() {
 
   useEffect(() => {
     const p = new URLSearchParams(window.location.search);
-    if (p.get("tab") === "admin" || p.get("admin") === "1210" || p.get("admin") === "true") {
+    if (p.get("tab") === "admin") {
       setTab("admin");
     }
   }, []);
